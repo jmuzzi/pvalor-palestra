@@ -1,5 +1,7 @@
 # O p-valor além do 0,05 · The p-value beyond 0.05
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24942168.svg)](https://doi.org/10.5281/zenodo.24942168)
+
 Código, simulações e slides da palestra **"O p-valor além do 0,05"**, apresentada por João Muzzi, Ph.D, em outubro de 2026 no Programa de Pós-Graduação em Parasitologia, Patologia e Microbiologia da Universidade Federal do Paraná (UFPR).
 
 Code, simulations and slides of the talk **"The p-value beyond 0.05"** (in Portuguese, with an English version of the slides), given by João Muzzi, Ph.D, in October 2026 at the Graduate Program in Parasitology, Pathology and Microbiology of the Federal University of Paraná (UFPR), Brazil.
@@ -47,4 +49,6 @@ Three third-party images shown in the talk are **not** included; the app shows a
 
 ## Como citar · How to cite
 
-Ver `CITATION.cff`. O DOI do Zenodo será acrescentado após o primeiro release. · The Zenodo DOI will be added after the first release.
+Muzzi JCD (2026). *O p-valor além do 0,05 (The p-value beyond 0.05): código, simulações e slides*. Zenodo. [doi:10.5281/zenodo.24942168](https://doi.org/10.5281/zenodo.24942168)
+
+Este DOI aponta sempre para a versão mais recente; cada versão tem também o seu próprio DOI (v1.0.0: 10.5281/zenodo.24942169). Ver também `CITATION.cff`. · This DOI always resolves to the latest version.

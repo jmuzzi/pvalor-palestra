@@ -8,6 +8,7 @@ authors:
     orcid: "https://orcid.org/0000-0002-6994-5577"
     affiliation: Quantum Data Science
 license: MIT
+doi: 10.5281/zenodo.24942168
 url: "https://quantumds.tech/pt/palestras/p-valor/"
 repository-code: "https://github.com/jmuzzi/pvalor-palestra"
 date-released: "2026-12-07"
