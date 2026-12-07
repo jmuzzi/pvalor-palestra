@@ -1,0 +1,14 @@
+cff-version: 1.2.0
+message: "Se usar este material, cite-o assim. If you use this material, please cite it as below."
+title: "O p-valor além do 0,05 (The p-value beyond 0.05): código, simulações e slides"
+type: software
+authors:
+  - family-names: Muzzi
+    given-names: João Carlos Degraf
+    orcid: "https://orcid.org/0000-0002-6994-5577"
+    affiliation: Quantum Data Science
+license: MIT
+url: "https://quantumds.tech/pt/palestras/p-valor/"
+repository-code: "https://github.com/jmuzzi/pvalor-palestra"
+date-released: "2026-12-07"
+keywords: [p-value, statistical power, winner's curse, reproducibility, R, Shiny, statistics education]

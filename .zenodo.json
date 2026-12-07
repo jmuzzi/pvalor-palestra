@@ -1,0 +1,16 @@
+{
+  "title": "O p-valor além do 0,05 (The p-value beyond 0.05): código, simulações e slides",
+  "upload_type": "software",
+  "description": "<p>Código R das simulações, apresentação interativa em Shiny e slides (português e inglês) da palestra \"O p-valor além do 0,05\", apresentada em outubro de 2026 no Programa de Pós-Graduação em Parasitologia, Patologia e Microbiologia da UFPR. Temas: o que o p-valor mede e o que não mede, poder estatístico, maldição do vencedor, comparações múltiplas e a variação entre analistas (Silberzahn et al., 2018).</p><p>R simulation code, interactive Shiny presentation and slides (Portuguese and English) of the talk \"The p-value beyond 0.05\".</p><p>Artigo completo / full article: <a href=\"https://quantumds.tech/pt/palestras/p-valor/\">quantumds.tech/pt/palestras/p-valor</a></p>",
+  "creators": [
+    {"name": "Muzzi, João Carlos Degraf", "orcid": "0000-0002-6994-5577", "affiliation": "Quantum Data Science"}
+  ],
+  "license": "MIT",
+  "language": "por",
+  "keywords": ["p-value", "statistical power", "winner's curse", "reproducibility", "R", "Shiny", "statistics education"],
+  "related_identifiers": [
+    {"identifier": "https://quantumds.tech/pt/palestras/p-valor/", "relation": "isDocumentedBy", "resource_type": "publication-other"},
+    {"identifier": "https://quantumds.tech/en/talks/p-value/", "relation": "isDocumentedBy", "resource_type": "publication-other"},
+    {"identifier": "10.1177/2515245917747646", "relation": "references", "scheme": "doi"}
+  ]
+}

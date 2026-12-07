@@ -1,0 +1,635 @@
+---
+title: "O p-valor além do 0,05"
+subtitle: "Pós-Graduação em Parasitologia, Patologia e Microbiologia – UFPR"
+author: "João Muzzi, Ph.D"
+date: "Outubro 2026"
+params:
+  notes: true   # notas do apresentador. Renderize com notes = false antes de publicar.
+output:
+  html_document:
+    toc: true
+    toc_float:
+      collapsed: false
+      smooth_scroll: true
+    toc_depth: 2
+    number_sections: true
+    code_folding: show
+    theme:
+      version: 5
+      bootswatch: flatly
+      base_font: !expr bslib::font_google("Lato")
+      code_font: !expr bslib::font_google("JetBrains Mono")
+      primary: "#0f9d7a"
+    df_print: kable
+    self_contained: true
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE, message = FALSE, warning = FALSE,
+                      dev = "ragg_png", dpi = 150, fig.width = 10, fig.height = 5,
+                      fig.align = "center", out.width = "100%")
+library(ggplot2)
+library(dplyr)
+library(tidyr)
+library(pwr)
+
+SIG <- "#0f9d7a"; NS <- "#b8bec6"; INK <- "#1f2328"; MUTED <- "#6b7280"
+theme_set(theme_minimal(base_family = "Lato", base_size = 15) +
+          theme(panel.grid.minor = element_blank(),
+                plot.title = element_text(face = "bold"),
+                plot.subtitle = element_text(colour = MUTED),
+                plot.caption = element_text(colour = MUTED, size = 10)))
+virg <- function(x, d = 2) formatC(x, format = "f", digits = d, decimal.mark = ",")
+```
+
+```{css, echo=FALSE}
+body { font-size: 19px; line-height: 1.6; }
+.main-container { max-width: 1400px; }
+h1 { margin-top: 3.2rem; padding-top: 1rem; border-top: 3px solid #0f9d7a; font-weight: 800; }
+h2 { margin-top: 2rem; font-weight: 700; }
+.tag { display: inline-block; font-size: .55em; font-weight: 600; vertical-align: middle;
+       padding: .15em .6em; border-radius: 1em; background: #e6f5f0; color: #0b6e52; margin-left: .4em; }
+.optional { border-left: 4px dashed #b8bec6; padding: .4em 1em; background: #f7f8f9; margin: 1em 0; }
+.optional::before { content: "⤼ opcional — pule se estiver atrasado"; display: block;
+       font-size: .75em; color: #6b7280; font-weight: 600; margin-bottom: .3em; }
+.discuss { border-left: 4px solid #0f9d7a; background: #eefaf6; padding: .6em 1.1em; margin: 1.2em 0; }
+.discuss::before { content: "💬 Para discutir"; display: block; font-weight: 700; color: #0b6e52; }
+.notes { border: 1px solid #f0c36d; background: #fff8e6; padding: .5em 1em; font-size: .85em;
+         margin: 1em 0; display: none; }
+body.show-notes .notes { display: block; }
+.notes::before { content: "🗒 Notas (tecla N esconde/mostra)"; display: block; font-weight: 700; }
+.big { font-size: 1.5em; font-weight: 700; line-height: 1.3; }
+details { background: #f7f8f9; padding: .5em 1em; border-radius: 6px; margin: .6em 0; }
+details summary { cursor: pointer; font-weight: 600; }
+#timer { position: fixed; right: 18px; bottom: 18px; z-index: 999; background: #1f2328; color: #fff;
+         font: 600 18px/1 "JetBrains Mono", monospace; padding: 10px 14px; border-radius: 10px;
+         cursor: pointer; opacity: .85; user-select: none; }
+#timer.warn { background: #b7791f; } #timer.over { background: #b42318; }
+img { max-width: 100%; }
+```
+
+```{=html}
+<div id="timer" title="clique: iniciar/pausar · duplo clique: zerar">⏸ 00:00 / 50:00</div>
+<script>
+(() => {
+  let t0 = null, acc = 0; const el = document.getElementById('timer');
+  const fmt = s => String(Math.floor(s/60)).padStart(2,'0') + ':' + String(Math.floor(s%60)).padStart(2,'0');
+  const tick = () => { const s = acc + (t0 ? (Date.now()-t0)/1000 : 0);
+    el.textContent = (t0 ? '⏱ ' : '⏸ ') + fmt(s) + ' / 50:00';
+    el.className = s > 50*60 ? 'over' : s > 42*60 ? 'warn' : ''; };
+  el.onclick = () => { if (t0) { acc += (Date.now()-t0)/1000; t0 = null; } else { t0 = Date.now(); } tick(); };
+  el.ondblclick = () => { t0 = null; acc = 0; tick(); };
+  setInterval(tick, 500);
+  document.addEventListener('keydown', e => {
+    if (e.key.toLowerCase() === 'n' && !/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))
+      document.body.classList.toggle('show-notes');
+  });
+})();
+</script>
+```
+
+```{asis, echo=params$notes}
+::: notes
+**Plano de tempo (50 min):** cada seção tem, no título, o horário-alvo de término. Os blocos tracejados
+("opcional") podem ser pulados sem perder o fio. Clique no relógio no canto inferior direito para começar.
+Ele fica âmbar aos 42 min e vermelho aos 50. A tecla **N** mostra e esconde estas notas (deixe escondidas no projetor).
+:::
+```
+
+# Aquecimento: o que significa *p* = 0,03? <span class="tag">4 min · até 0:05</span>
+
+Um laboratório compara a carga parasitária entre camundongos tratados e não tratados e relata **p = 0,03**.
+Quais afirmações estão corretas? *(mãos para cima, uma de cada vez)*
+
+1. A probabilidade de a hipótese nula ser verdadeira é de 3%.
+2. Há 97% de probabilidade de o tratamento realmente funcionar.
+3. Se repetíssemos o experimento, obteríamos um resultado significativo em 97% das vezes.
+4. A probabilidade de o resultado ser fruto apenas do acaso é de 3%.
+5. Se a hipótese nula fosse verdadeira (e todas as premissas do modelo valessem), dados pelo menos tão extremos quanto estes ocorreriam em 3% das vezes.
+
+<details><summary>Resposta</summary>
+
+Só a **afirmação 5** está correta. As outras são leituras equivocadas clássicas.
+
+Em Haller & Krauss (2002), **todos** os estudantes de psicologia entrevistados e **80% dos professores de estatística** endossaram pelo menos uma afirmação falsa desse tipo.
+
+</details>
+
+```{asis, echo=params$notes}
+::: notes
+Deixe a turma votar rápido, sem explicar. O objetivo é criar desconforto: quase todo mundo marca 1, 2 ou 4.
+Não se aprofunde aqui. Cada afirmação falsa volta ao longo da aula (a 2 e a 3 voltam na seção de poder).
+:::
+```
+
+# O que o p-valor é — e o que ele não é <span class="tag">5 min · até 0:10</span>
+
+## Definição
+
+<p class="big">p = P( dados pelo menos tão extremos | H₀ e todas as premissas do modelo são verdadeiras )</p>
+
+- É uma afirmação sobre os **dados**, calculada **assumindo** H₀. **Não** é uma probabilidade sobre H₀.
+- O "modelo" inclui tudo: a distribuição, a independência, a escolha do teste, quais variáveis, quais *outliers* foram removidos...
+- Portanto, um *p* pequeno diz que *"os dados e o modelo não combinam bem"*. Ele **não diz qual parte** do modelo falhou.
+
+## Sob H₀, os p-valores têm distribuição uniforme
+
+Se realmente não há efeito, qualquer p-valor entre 0 e 1 é igualmente provável. Assim, 5% dos experimentos serão "significativos" a α = 0,05 **por construção**.
+
+```{r p-uniforme, fig.height=4}
+set.seed(1)
+p_nulo <- replicate(10000, t.test(rnorm(10), rnorm(10))$p.value)  # mesma distribuição, sem efeito
+
+mean(p_nulo < 0.05)   # ≈ taxa de erro tipo I
+
+ggplot(data.frame(p = p_nulo), aes(p, fill = p < 0.05)) +
+  geom_histogram(breaks = seq(0, 1, 0.05), colour = "white") +
+  scale_fill_manual(values = c(NS, SIG), guide = "none") +
+  scale_x_continuous(labels = scales::label_number(decimal.mark = ",")) +
+  labs(title = "10.000 experimentos em que H₀ é VERDADEIRA",
+       subtitle = "Todas as faixas são igualmente prováveis: ~500 experimentos caem abaixo de 0,05 mesmo assim",
+       x = "p-valor", y = "experimentos")
+```
+
+```{asis, echo=params$notes}
+::: notes
+Mensagem principal: sob H₀, a distribuição dos p-valores é **uniforme**. O p-valor é uma estatística calculada
+a partir da distribuição dos dados e varia de amostra para amostra, como qualquer outra estatística.
+Gancho para a seção 4: se o p-valor é função dos dados, também é função do **n**.
+:::
+```
+
+# Por que 0,05? Limiares e a escala de evidência <span class="tag">5 min · até 0:15</span>
+
+## Uma convenção, não uma lei da natureza
+
+- **Fisher (1925)** sugeriu *p* = 0,05 como um limite *conveniente*. Ele corresponde a ≈ 2 desvios-padrão (1,96) da média de uma distribuição normal.
+- **Neyman & Pearson (1933)** propuseram outro arcabouço: fixar α **e** β *antes* do experimento, e tomar uma decisão.
+- O que a maioria dos artigos faz hoje é um **híbrido** desconfortável dos dois.
+
+## A escala de evidência
+
+![](../figures/evidence_scale_pt.png)
+
+## O limiar deveria depender do contexto
+
+| Contexto | α típico | Por quê |
+|---|---|---|
+| Exploratório / geração de hipóteses | 0,10 | Perder uma pista custa mais que um alarme falso |
+| Estudo confirmatório convencional | 0,05 | Convenção de Fisher |
+| Afirmações rigorosas, decisões caras | 0,01 | Consequências clínicas ou regulatórias |
+| "Novas descobertas" (Benjamin et al., 2018) | 0,005 | 0,05 dá evidência fraca quando a chance prévia é baixa |
+| Estudos de associação genômica (GWAS) | 5 × 10⁻⁸ | ~1 milhão de testes independentes (Bonferroni) |
+| Física de partículas ("5σ") | ≈ 3 × 10⁻⁷ | Afirmações extraordinárias, espaço de busca enorme |
+
+**Comparações múltiplas:** com *m* testes independentes a α = 0,05, P(pelo menos um falso positivo) = 1 − 0,95^m.
+
+```{r fwer}
+m <- c(1, 5, 10, 20, 50)
+data.frame(testes = m,
+           `P(≥1 falso positivo)` = scales::percent(1 - 0.95^m, 0.1, decimal.mark = ","),
+           check.names = FALSE)
+```
+
+<div class="discuss">
+Quantos testes faz um artigo típico da *sua* área? (painel de qPCR com 20 genes, CIM em 12 cepas, 8 citocinas × 3 tempos...)
+</div>
+
+# O p-valor é função de *n* <span class="tag">10 min · até 0:25</span>
+
+## Olhe as fórmulas
+
+| Teste | Estatística | Onde está o *n* |
+|---|---|---|
+| *z* para uma amostra | $z = \dfrac{\bar x - \mu_0}{\sigma / \sqrt{n}}$ | $\sqrt{n}$ no numerador |
+| *t* para uma amostra | $t = \dfrac{\bar x - \mu_0}{s / \sqrt{n}}, \; gl = n-1$ | $\sqrt{n}$ **e** os graus de liberdade |
+| *t* para duas amostras (*n* iguais) | $t = \dfrac{\bar x_1 - \bar x_2}{s_p \sqrt{2/n}}, \; gl = 2n-2$ | $\sqrt{n/2}$ |
+| Correlação de Pearson | $t = \dfrac{r\sqrt{n-2}}{\sqrt{1-r^2}}$ | $\sqrt{n-2}$ |
+| χ² em tabela 2×2 | $\chi^2 = n\,\phi^2$ | o próprio $n$ |
+| Mann–Whitney (*n* grande) | $z = \dfrac{U - n_1 n_2/2}{\sqrt{n_1 n_2 (n_1+n_2+1)/12}}$ | via $U$ e sua variância |
+
+<p class="big">estatística do teste = tamanho do efeito × tamanho do estudo</p>
+<p style="color:#6b7280">(Rosenthal, 1991)</p>
+
+No *t* para duas amostras: $t = d \times \sqrt{n/2}$, em que $d = (\bar x_1 - \bar x_2)/s_p$ é o *d* de Cohen.
+**Com o mesmo efeito, um *n* maior sempre dá um *p* menor.**
+
+```{asis, echo=params$notes}
+::: notes
+Não demonstre nenhuma fórmula. Só aponte onde o n aparece em cada linha. A frase do Rosenthal resume tudo.
+Pergunta retórica: "então, com n infinito, qualquer diferença diferente de zero é significativa?" Sim.
+:::
+```
+
+## Simulação 1 — uma diferença mínima com *n* enorme
+
+Duas populações cujas médias diferem em **0,05 DP**. Por exemplo, uma diferença de cerca de 0,07 g/dL de hemoglobina, clinicamente irrelevante.
+
+```{r minima-grande}
+set.seed(42)
+n <- 20000
+a <- rnorm(n, mean = 0,    sd = 1)
+b <- rnorm(n, mean = 0.05, sd = 1)
+tt <- t.test(a, b)
+c(diferenca = diff(tt$estimate) |> unname(), d_de_cohen = 0.05, p = tt$p.value)
+```
+
+## Simulação 2 — uma diferença grande com *n* pequeno
+
+Duas populações cujas médias diferem em **1,2 DP**, um efeito grande, com apenas **4 animais por grupo**.
+
+```{r grande-pequeno}
+set.seed(7)
+n <- 4
+a <- rnorm(n, mean = 0,   sd = 1)
+b <- rnorm(n, mean = 1.2, sd = 1)
+t.test(a, b)$p.value
+
+# e não é azar: repetindo 10.000 vezes
+p_peq <- replicate(10000, t.test(rnorm(4), rnorm(4, 1.2))$p.value)
+mean(p_peq < 0.05)   # fração dos experimentos que "encontra" esse efeito grande
+```
+
+O mesmo efeito "verdadeiro" e grande **passa despercebido na maioria** dos experimentos desse tamanho.
+
+## Como *p* cai com *n*, para três tamanhos de efeito
+
+Para cada *n*, este é o p-valor que você obteria se a diferença observada fosse exatamente a verdadeira.
+
+```{r p-vs-n, fig.height=5.2}
+rot <- c("d = 0,1 (pequeno)", "d = 0,5 (médio)", "d = 1,2 (grande)")
+grade <- expand_grid(n = round(10^seq(log10(3), log10(5000), length.out = 200)),
+                     d = c(0.1, 0.5, 1.2)) |>
+  mutate(t = d * sqrt(n / 2), p = pmax(2 * pt(-t, df = 2 * n - 2), 1e-9),
+         efeito = factor(rot[match(d, c(0.1, 0.5, 1.2))], levels = rot))
+
+ggplot(grade, aes(n, p, colour = efeito)) +
+  geom_hline(yintercept = 0.05, linetype = 2, colour = INK) +
+  annotate("text", x = 5000, y = 0.05, label = "α = 0,05", vjust = -0.5, hjust = 1, family = "Lato", size = 5) +
+  geom_line(linewidth = 1.3) +
+  scale_x_log10(breaks = c(3, 10, 30, 100, 300, 1000, 5000), labels = scales::label_number(big.mark = ".")) +
+  scale_y_log10(labels = scales::label_log(), breaks = 10^(0:-8), expand = expansion(0)) +
+  coord_cartesian(ylim = c(1e-8, 1)) +
+  scale_colour_manual(values = c("#9ad7c2", "#2fa983", "#0b6e52"), name = NULL) +
+  labs(title = "Mesmo efeito, n diferente → veredito diferente",
+       subtitle = "Teste t para duas amostras, n por grupo; p calculado no efeito verdadeiro",
+       x = "n por grupo (escala log)", y = "p-valor (escala log)") +
+  theme(legend.position = "top")
+```
+
+## Experimente você mesmo
+
+Este simulador roda no navegador, sem precisar de R. Mude o *n* e a diferença verdadeira, rode um experimento e depois 1.000.
+Com Δ = 0, aparece o histograma uniforme de p-valores da seção 2.
+
+```{=html}
+<div id="pg" style="border:1px solid #e5e7eb;border-radius:12px;padding:18px 22px;margin:1em 0;">
+  <div style="display:flex;flex-wrap:wrap;gap:28px;align-items:center;">
+    <label>n por grupo: <b id="nv">10</b><br><input id="n" type="range" min="2" max="500" value="10" style="width:260px"></label>
+    <label>diferença verdadeira Δ (em DP): <b id="dv">0,50</b><br><input id="d" type="range" min="0" max="2" step="0.05" value="0.5" style="width:260px"></label>
+    <label>α <select id="a"><option value="0.10">0,10</option><option value="0.05" selected>0,05</option><option value="0.01">0,01</option><option value="0.005">0,005</option></select></label>
+    <button id="one" class="btn btn-primary">▶ 1 experimento</button>
+    <button id="many" class="btn btn-outline-primary">▶▶ 1.000 experimentos</button>
+  </div>
+  <div style="display:flex;flex-wrap:wrap;gap:24px;margin-top:14px;">
+    <svg id="strip" viewBox="0 0 520 200" style="flex:1.6;min-width:420px;max-width:760px"></svg>
+    <div id="out" style="flex:1;min-width:260px;font-size:1.05em"></div>
+  </div>
+</div>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const br = (x, k) => x.toFixed(k).replace('.', ',');
+  const randn = () => { let u = 0, v = 0; while (!u) u = Math.random(); while (!v) v = Math.random();
+    return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+  const lgamma = x => { const c = [76.18009172947146, -86.50532032941677, 24.01409824083091,
+      -1.231739572450155, 0.1208650973866179e-2, -0.5395239384953e-5];
+    let y = x, t = x + 5.5; t -= (x + 0.5) * Math.log(t); let s = 1.000000000190015;
+    for (const ci of c) s += ci / ++y; return -t + Math.log(2.5066282746310005 * s / x); };
+  const betacf = (a, b, x) => { let qab = a + b, qap = a + 1, qam = a - 1, c = 1, d = 1 - qab * x / qap;
+    if (Math.abs(d) < 1e-30) d = 1e-30; d = 1 / d; let h = d;
+    for (let m = 1; m <= 300; m++) { const m2 = 2 * m;
+      let aa = m * (b - m) * x / ((qam + m2) * (a + m2)); d = 1 + aa * d; if (Math.abs(d) < 1e-30) d = 1e-30;
+      c = 1 + aa / c; if (Math.abs(c) < 1e-30) c = 1e-30; d = 1 / d; h *= d * c;
+      aa = -(a + m) * (qab + m) * x / ((a + m2) * (qap + m2)); d = 1 + aa * d; if (Math.abs(d) < 1e-30) d = 1e-30;
+      c = 1 + aa / c; if (Math.abs(c) < 1e-30) c = 1e-30; d = 1 / d; const del = d * c; h *= del;
+      if (Math.abs(del - 1) < 3e-12) break; } return h; };
+  const ibeta = (x, a, b) => { if (x <= 0) return 0; if (x >= 1) return 1;
+    const bt = Math.exp(lgamma(a + b) - lgamma(a) - lgamma(b) + a * Math.log(x) + b * Math.log(1 - x));
+    return x < (a + 1) / (a + b + 2) ? bt * betacf(a, b, x) / a : 1 - bt * betacf(b, a, 1 - x) / b; };
+  const pt2 = (t, df) => ibeta(df / (df + t * t), df / 2, 0.5);          // p bicaudal
+  const mean = v => v.reduce((s, x) => s + x, 0) / v.length;
+  const vari = (v, m) => v.reduce((s, x) => s + (x - m) ** 2, 0) / (v.length - 1);
+  const welch = (x, y) => { const mx = mean(x), my = mean(y), vx = vari(x, mx), vy = vari(y, my);
+    const se2 = vx / x.length + vy / y.length, t = (my - mx) / Math.sqrt(se2);
+    const df = se2 ** 2 / ((vx / x.length) ** 2 / (x.length - 1) + (vy / y.length) ** 2 / (y.length - 1));
+    return { mx, my, t, df, p: pt2(t, df) }; };
+  const draw = (n, d) => { const x = Array.from({length: n}, randn), y = Array.from({length: n}, () => randn() + d);
+    return { x, y, r: welch(x, y) }; };
+  const fmtp = p => p < 1e-4 ? p.toExponential(1).replace('.', ',') : br(p, 4);
+  const upd = () => { $('nv').textContent = $('n').value; $('dv').textContent = br(+$('d').value, 2); };
+  $('n').oninput = upd; $('d').oninput = upd;
+
+  $('one').onclick = () => {
+    const n = +$('n').value, d = +$('d').value, a = +$('a').value, { x, y, r } = draw(n, d), sig = r.p < a;
+    const X = v => 60 + (v + 4) / 9 * 440, pts = (v, cy, col) => v.slice(0, 300).map(u =>
+      `<circle cx="${X(u)}" cy="${cy + (Math.random() - .5) * 38}" r="${n > 100 ? 2.5 : 5}" fill="${col}" fill-opacity=".55"/>`).join('');
+    $('strip').innerHTML = `
+      <line x1="60" x2="500" y1="180" y2="180" stroke="#d0d5db"/>
+      ${[-4,-2,0,2,4].map(v => `<text x="${X(v)}" y="196" font-size="14" text-anchor="middle" fill="#6b7280">${v}</text>`).join('')}
+      <text x="4" y="58" font-size="16" fill="#1f2328">controle</text><text x="4" y="128" font-size="16" fill="#1f2328">tratado</text>
+      ${pts(x, 55, '#8a929c')}${pts(y, 125, '#0f9d7a')}
+      <line x1="${X(r.mx)}" x2="${X(r.mx)}" y1="28" y2="82" stroke="#1f2328" stroke-width="3"/>
+      <line x1="${X(r.my)}" x2="${X(r.my)}" y1="98" y2="152" stroke="#1f2328" stroke-width="3"/>`;
+    $('out').innerHTML = `<div>diferença observada: <b>${br(r.my - r.mx, 3)}</b> DP
+      &nbsp;(verdadeira: ${br(d, 2)})</div><div>t = ${br(r.t, 2)}, gl = ${br(r.df, 1)}</div>
+      <div style="font-size:2em;font-weight:800;color:${sig ? '#0f9d7a' : '#6b7280'}">p = ${fmtp(r.p)}</div>
+      <div>${sig ? '✅ "significativo"' : '⬜ "não significativo"'} a α = ${String(a).replace('.', ',')}</div>`;
+  };
+
+  $('many').onclick = () => {
+    const n = +$('n').value, d = +$('d').value, a = +$('a').value, R = 1000, ps = [], ds = [];
+    for (let i = 0; i < R; i++) { const { r } = draw(n, d); ps.push(r.p); if (r.p < a) ds.push(r.my - r.mx); }
+    const bins = Array(20).fill(0); ps.forEach(p => bins[Math.min(19, Math.floor(p * 20))]++);
+    const mx = Math.max(...bins), share = ps.filter(p => p < a).length / R;
+    $('strip').innerHTML = bins.map((b, i) => `<rect x="${60 + i * 22}" y="${170 - b / mx * 150}" width="20"
+        height="${b / mx * 150}" rx="2" fill="${(i + 1) / 20 <= a + 1e-9 ? '#0f9d7a' : '#b8bec6'}"/>`).join('') +
+      `<line x1="60" x2="500" y1="170" y2="170" stroke="#d0d5db"/>
+       <text x="60" y="190" font-size="14" fill="#6b7280">0</text><text x="500" y="190" font-size="14" text-anchor="end" fill="#6b7280">1</text>
+       <text x="280" y="190" font-size="14" text-anchor="middle" fill="#6b7280">p-valor</text>`;
+    const exag = ds.length ? mean(ds.map(Math.abs)) / Math.max(d, 1e-9) : NaN;
+    $('out').innerHTML = `<div>${R.toLocaleString('pt-BR')} experimentos, n = ${n} por grupo, Δ = ${br(d, 2)}</div>
+      <div style="font-size:2em;font-weight:800;color:#0f9d7a">${br(share * 100, 1)}%</div>
+      <div>tiveram p &lt; ${String(a).replace('.', ',')} → ${d === 0 ? '<b>taxa de erro tipo I</b> (deve ficar ≈ α)' : '<b>poder empírico</b>'}</div>
+      ${d > 0 && ds.length ? `<div style="margin-top:.6em;color:#6b7280">Entre os significativos, o efeito observado foi, em média,
+      <b>${br(exag, 1)}×</b> o efeito verdadeiro.</div>` : ''}`;
+  };
+})();
+</script>
+```
+
+```{asis, echo=params$notes}
+::: notes
+Roteiro sugerido para o simulador (2 a 3 min):
+(1) Δ = 0,5, n = 10: "1 experimento" algumas vezes. O p pula muito. Depois "1.000": o poder fica em ~18%.
+(2) Mesmo Δ, n = 100: o poder vai a ~94%.
+(3) Δ = 0: o histograma fica plano, ~5%.
+(4) Δ = 0,05, n = 500: quase nunca é significativo. Imagine n = 20.000.
+A linha "em média X× o efeito verdadeiro" antecipa a maldição do vencedor (seção 5).
+:::
+```
+
+# Erros, poder e a armadilha do "não significativo" <span class="tag">8 min · até 0:33</span>
+
+## Duas formas de errar
+
+|  | **H₀ verdadeira** (sem efeito) | **H₀ falsa** (efeito real) |
+|---|---|---|
+| **p < α → "significativo"** | ❌ Erro tipo I — falso positivo (α) | ✅ Verdadeiro positivo — **poder = 1 − β** |
+| **p ≥ α → "não significativo"** | ✅ Verdadeiro negativo | ❌ Erro tipo II — falso negativo (β) |
+
+Escolher α = 0,05 controla **apenas a coluna da esquerda**. Nada nessa escolha protege você de β.
+
+```{r grafico-poder, fig.height=4.6}
+d <- 0.8; n <- 10; gl <- 2 * n - 2; ncp <- d * sqrt(n / 2); crit <- qt(0.975, gl)
+x <- seq(-4, 7, length.out = 800)
+dens <- bind_rows(data.frame(x, y = dt(x, gl), h = "H₀: sem efeito"),
+                  data.frame(x, y = dt(x, gl, ncp = ncp), h = "H₁: d = 0,8"))
+ggplot(dens, aes(x, y)) +
+  geom_area(data = subset(dens, h == "H₁: d = 0,8" & x < crit), fill = "#f2b8b5", alpha = .8) +
+  geom_area(data = subset(dens, h == "H₁: d = 0,8" & x >= crit), fill = SIG, alpha = .45) +
+  geom_area(data = subset(dens, h == "H₀: sem efeito" & x >= crit), fill = INK, alpha = .8) +
+  geom_line(aes(linetype = h), linewidth = 1) +
+  geom_vline(xintercept = crit, linetype = 3) +
+  annotate("text", x = crit + .1, y = .42, label = "valor crítico", hjust = 0, family = "Lato", colour = MUTED) +
+  annotate("text", x = crit + .45, y = .035, label = "α/2", family = "Lato", colour = "white", fontface = "bold") +
+  annotate("text", x = 1.2, y = .06, label = "β (tipo II)", family = "Lato", colour = "#b42318", fontface = "bold") +
+  annotate("text", x = 4.3, y = .15, label = paste0("poder = ", round(100 * (1 - pt(crit, gl, ncp))), "%"),
+           family = "Lato", colour = SIG, fontface = "bold") +
+  scale_linetype_manual(values = c(1, 2), name = NULL) +
+  scale_x_continuous(labels = scales::label_number(decimal.mark = ",")) +
+  labs(title = "n = 10 por grupo, d = 0,8", x = "estatística t", y = NULL) +
+  theme(legend.position = "top", axis.text.y = element_blank())
+```
+
+## p > 0,05 com poder baixo **não** é evidência de ausência de efeito
+
+<p class="big">Ausência de evidência não é evidência de ausência.</p>
+
+Um resultado não significativo de um estudo com pouco poder **não confirma H₀**. O mesmo estudo também não tinha poder para *encontrar* o efeito. O resultado é **inconclusivo**, não negativo.
+
+```{r calculos-poder}
+# Poder do experimento com "4 animais por grupo" da seção 4, para um efeito grande (d = 1,2)
+pwr.t.test(n = 4, d = 1.2, sig.level = 0.05)$power
+
+# Quantos por grupo para 80% de poder?
+sapply(c(pequeno = 0.2, medio = 0.5, grande = 0.8, muito_grande = 1.2),
+       \(d) ceiling(pwr.t.test(d = d, power = 0.8, sig.level = 0.05)$n))
+
+# Desenho clássico in vitro: triplicatas. Que efeito n = 3 detecta com 80% de poder?
+pwr.t.test(n = 3, power = 0.8, sig.level = 0.05)$d
+```
+
+```{r curvas-poder, fig.height=4.4}
+cp <- expand_grid(n = 2:80, d = c(0.5, 0.8, 1.2, 2)) |>
+  mutate(poder = mapply(\(n, d) pwr.t.test(n = n, d = d)$power, n, d),
+         d = factor(paste("d =", sub("\\.", ",", d)), levels = paste("d =", c("0,5", "0,8", "1,2", "2"))))
+ggplot(cp, aes(n, poder, colour = d)) +
+  geom_hline(yintercept = 0.8, linetype = 2) +
+  geom_line(linewidth = 1.3) +
+  scale_colour_manual(values = c("#c9e9df", "#7fcdb4", "#2fa983", "#0b6e52"), name = NULL) +
+  scale_y_continuous(labels = scales::label_percent()) +
+  labs(title = "Curvas de poder (teste t para duas amostras, α = 0,05)", x = "n por grupo", y = "poder") +
+  theme(legend.position = "top")
+```
+
+<div class="discuss">
+Quando foi a última vez que você viu um cálculo de poder na seção de *Métodos* de um artigo de microbiologia ou parasitologia?
+Com n = 3, "não houve diferença" geralmente quer dizer "não conseguimos saber".
+</div>
+
+::: optional
+## A maldição do vencedor (erro tipo M)
+
+Quando o poder é baixo, os experimentos que *chegam* a p < 0,05 são justamente os que **superestimaram** o efeito.
+A literatura então se enche de tamanhos de efeito inflados (Button et al., 2013; Gelman & Carlin, 2014).
+
+```{r tipo-m}
+set.seed(3)
+sims <- replicate(20000, { a <- rnorm(10); b <- rnorm(10, 0.5); c(dif = mean(b) - mean(a), p = t.test(a, b)$p.value) })
+sig <- sims["p", ] < 0.05
+c(poder = mean(sig), efeito_verdadeiro = 0.5, media_estimativa_significativos = mean(sims["dif", sig]))
+```
+:::
+
+```{asis, echo=params$notes}
+::: notes
+É aqui que entra o ponto central: p > 0,05 com poder baixo NÃO nega H₀. Também não afirma nada: é inconclusivo.
+Exemplo concreto: com triplicata (n = 3), você só tem 80% de poder para efeitos com d ≈ 3.
+Se der tempo, mostre a maldição do vencedor: com poder baixo, o resultado significativo exagera o efeito em ~2×.
+:::
+```
+
+# Quando vários estudos fracos se somam: meta-análise <span class="tag">4 min · até 0:37</span>
+
+Seis estudos pequenos (n = 10 por grupo) do **mesmo efeito verdadeiro** (d = 0,5). Cada um, isoladamente, tem pouco poder.
+
+```{r meta, fig.height=4.6}
+set.seed(2)   # uma rodada típica: veja as frequências logo abaixo
+estudos <- lapply(1:6, \(i) { a <- rnorm(10); b <- rnorm(10, 0.5); tt <- t.test(b, a)
+  data.frame(estudo = paste("Estudo", i), est = unname(diff(rev(tt$estimate))),
+             lo = tt$conf.int[1], hi = tt$conf.int[2], p = tt$p.value,
+             se = unname(tt$stderr)) }) |> bind_rows()
+
+# efeito fixo (inverso da variância)
+w <- 1 / estudos$se^2
+comb <- data.frame(estudo = "Combinado (efeito fixo)", est = sum(w * estudos$est) / sum(w),
+                   se = sqrt(1 / sum(w))) |>
+  mutate(lo = est - 1.96 * se, hi = est + 1.96 * se, p = 2 * pnorm(-abs(est / se)))
+fp <- bind_rows(estudos, comb) |>
+  mutate(estudo = factor(estudo, levels = rev(estudo)), sig = p < 0.05,
+         rotulo = paste("p =", virg(p, 3)), combinado = estudo == "Combinado (efeito fixo)")
+
+ggplot(fp, aes(est, estudo)) +
+  geom_vline(xintercept = 0, linewidth = 1) +
+  geom_vline(xintercept = 0.5, linetype = 3, colour = MUTED) +
+  geom_errorbarh(aes(xmin = lo, xmax = hi), height = .25, colour = "#8a929c") +
+  geom_point(aes(colour = sig, size = combinado, shape = combinado)) +
+  geom_text(aes(x = max(hi) + .15, label = rotulo), hjust = 0, family = "Lato", colour = MUTED) +
+  scale_colour_manual(values = c(`FALSE` = NS, `TRUE` = SIG), guide = "none") +
+  scale_size_manual(values = c(3.5, 6), guide = "none") +
+  scale_shape_manual(values = c(16, 18), guide = "none") +
+  scale_x_continuous(labels = scales::label_number(decimal.mark = ",")) +
+  coord_cartesian(xlim = c(min(fp$lo), max(fp$hi) + .7)) +
+  labs(title = "Inconclusivos um a um, significativos juntos", subtitle = "linha pontilhada = efeito verdadeiro",
+       x = "diferença de médias (em DP)", y = NULL)
+```
+
+```{r meta-freq}
+# Quão típico é isso? Repetindo o cenário inteiro de 6 estudos 2.000 vezes
+set.seed(99)
+reps <- replicate(2000, {
+  r <- sapply(1:6, \(i) { a <- rnorm(10); b <- rnorm(10, 0.5); tt <- t.test(b, a)
+    c(est = mean(b) - mean(a), se = tt$stderr, p = tt$p.value) })
+  w <- 1 / r["se", ]^2; z <- sum(w * r["est", ]) / sum(w) / sqrt(1 / sum(w))
+  c(n_indiv_sig = sum(r["p", ] < 0.05), comb_sig = 2 * pnorm(-abs(z)) < 0.05)
+})
+c(`P(combinado significativo)` = mean(reps["comb_sig", ]),
+  `P(no máximo 1 dos 6 estudos significativo)` = mean(reps["n_indiv_sig", ] <= 1))
+```
+
+A estimativa combinada é significativa **só** porque o *n* total é maior.
+A biologia não mudou. Mudou a **informação**. *(É também por isso que "contar votos" de estudos significativos numa revisão engana.)*
+
+```{asis, echo=params$notes}
+::: notes
+Fechamento da ideia: o p-valor mede a informação disponível, não só o efeito. Seis estudos "negativos" viram um
+positivo quando somados. Se o autor de um desses estudos tivesse escrito "o tratamento não funciona", estaria errado.
+A semente foi escolhida para mostrar o caso típico, e o bloco de frequências deixa isso transparente.
+:::
+```
+
+# O jardim dos caminhos que se bifurcam <span class="tag">7 min · até 0:44</span>
+
+## Mesmos dados, 29 equipes, 29 respostas
+
+![](../figures/mesmos_dados_29_equipes.png)
+
+- As equipes não trapacearam. Fizeram **escolhas diferentes e defensáveis**: família do modelo, covariáveis, como tratar o agrupamento por árbitro e por jogador.
+- 20 de 29 encontraram p < 0,05. A mesma pergunta, nos mesmos dados, recebeu um "sim/não" diferente conforme **quem** analisou.
+
+## Agora é com vocês: *hackeie* seu caminho até a glória científica
+
+<p class="big">👉 <a href="https://stats.andrewheiss.com/hack-your-way/" target="_blank">stats.andrewheiss.com/hack-your-way</a></p>
+
+Pergunta: *a economia dos EUA vai melhor quando os Republicanos ou os Democratas estão no poder?*
+Escolha o partido, a definição de "estar no poder", a medida econômica e se exclui ou não as recessões.
+**Consiga p < 0,05 para os dois partidos.**
+
+<span style="color:#6b7280">Recriação, por Andrew Heiss, do interativo do FiveThirtyEight em
+<a href="https://fivethirtyeight.com/features/science-isnt-broken/" target="_blank">"Science Isn't Broken"</a> (Aschwanden, 2015).</span>
+
+```{asis, echo=params$notes}
+::: notes
+Deixe 2 min no simulador ao vivo. Peça sugestões da plateia para cada escolha. Mostre que dá para chegar a p < 0,05
+com as duas conclusões opostas. Conecte com a figura das 29 equipes: lá ninguém "hackeou" de propósito.
+:::
+```
+
+::: optional
+## Quanto algumas escolhas inocentes inflam os falsos positivos?
+
+**Não existe efeito nenhum.** O analista testa (i) dois desfechos ou a média deles, (ii) com e sem remover "*outliers*" (> 2 DP) e (iii) acrescenta 10 animais por grupo se a primeira olhada não der significativo. Depois relata o melhor p-valor.
+
+```{r phacking}
+set.seed(11)
+um_estudo <- function(n = 20, extra = 10) {
+  gera <- function(k) { z <- rnorm(k); cbind(y1 = z + rnorm(k), y2 = z + rnorm(k)) }  # dois desfechos correlacionados
+  g1 <- gera(n + extra); g2 <- gera(n + extra)
+  ps <- function(a, b) {
+    out <- c()
+    ya <- list(a[, 1], a[, 2], rowMeans(a)); yb <- list(b[, 1], b[, 2], rowMeans(b))
+    for (j in 1:3) {
+      out <- c(out, t.test(ya[[j]], yb[[j]])$p.value)
+      tira_outlier <- \(v) v[abs(scale(v)) < 2]
+      out <- c(out, t.test(tira_outlier(ya[[j]]), tira_outlier(yb[[j]]))$p.value)
+    }
+    min(out)
+  }
+  p1 <- ps(g1[1:n, ], g2[1:n, ])
+  if (p1 < 0.05) p1 else min(p1, ps(g1, g2))
+}
+honesto  <- mean(replicate(5000, t.test(rnorm(20), rnorm(20))$p.value < 0.05))
+flexivel <- mean(replicate(5000, um_estudo() < 0.05))
+c(taxa_falso_positivo_honesta = honesto, taxa_falso_positivo_flexivel = flexivel)
+```
+
+Simmons, Nelson & Simonsohn (2011) mostraram que combinar algumas dessas escolhas pode elevar a taxa de falsos positivos a cerca de 60%.
+:::
+
+# O que disse a Associação Americana de Estatística <span class="tag">2 min · até 0:46</span>
+
+![](../figures/asa_principles_pt.png)
+
+Em 2019, um comentário na *Nature* assinado por mais de 800 pesquisadores foi além. Ele defendeu aposentar a própria ideia de "significância estatística" (Amrhein, Greenland & McShane, 2019).
+
+# E então, o que fazer? <span class="tag">4 min + discussão · até 0:50</span>
+
+1. **Relate tamanhos de efeito com intervalos de confiança.** Diga *quanto*, não só *se*.
+2. **Faça cálculo de poder antes do experimento.** Trate um resultado não significativo de um estudo pequeno como *inconclusivo*.
+3. **Escolha o α conforme o contexto, e antes de ver os dados.** Exploratório ≠ confirmatório.
+4. **Pré-registre** o plano de análise, ou ao menos declare quais análises foram exploratórias.
+5. **Corrija para comparações múltiplas.** Bonferroni/Holm para o erro por família de testes, Benjamini–Hochberg para a taxa de falsas descobertas.
+6. **Relate tudo**, inclusive as análises que "não deram certo".
+7. **Replique e agregue** (meta-análise) em vez de depender de um único *p*.
+8. Quando a pergunta for "qual a probabilidade de H₁?", considere ferramentas **bayesianas** (posterior, fator de Bayes). Essa é a pergunta que a maioria das pessoas *acha* que o p-valor responde.
+
+<div class="discuss">
+
+- No seu laboratório, o que é réplica biológica e o que é réplica técnica? Qual delas é o *n* do seu teste t?
+- Uma triagem exploratória (por exemplo, reposicionamento de fármacos contra *Leishmania*) deveria usar o mesmo α que um ensaio clínico?
+- Um revisor pede para "remover os desfechos não significativos para deixar o artigo mais focado". O que você responde?
+- Você publicaria um estudo com bom poder e p = 0,20? Uma revista publicaria?
+
+</div>
+
+# Referências {-}
+
+- Amrhein V, Greenland S, McShane B (2019). Scientists rise up against statistical significance. *Nature* 567:305–307. doi:10.1038/d41586-019-00857-9
+- Aschwanden C (2015). Science isn't broken. *FiveThirtyEight*.
+- Benjamin DJ et al. (2018). Redefine statistical significance. *Nat Hum Behav* 2:6–10. doi:10.1038/s41562-017-0189-z
+- Button KS et al. (2013). Power failure: why small sample size undermines the reliability of neuroscience. *Nat Rev Neurosci* 14:365–376. doi:10.1038/nrn3475
+- Cohen J (1988). *Statistical Power Analysis for the Behavioral Sciences*, 2nd ed. Erlbaum.
+- Fisher RA (1925). *Statistical Methods for Research Workers*. Oliver & Boyd.
+- Gelman A, Carlin J (2014). Beyond power calculations: assessing type S and type M errors. *Perspect Psychol Sci* 9(6):641–651. doi:10.1177/1745691614551642
+- Gelman A, Loken E (2014). The statistical crisis in science. *American Scientist* 102(6):460–465.
+- Greenland S et al. (2016). Statistical tests, P values, confidence intervals, and power: a guide to misinterpretations. *Eur J Epidemiol* 31:337–350. doi:10.1007/s10654-016-0149-3
+- Haller H, Krauss S (2002). Misinterpretations of significance: a problem students share with their teachers? *Methods of Psychological Research Online* 7(1):1–20.
+- Heiss A. Hack your way to scientific glory. <https://stats.andrewheiss.com/hack-your-way/>
+- Ioannidis JPA (2005). Why most published research findings are false. *PLoS Med* 2(8):e124. doi:10.1371/journal.pmed.0020124
+- Neyman J, Pearson ES (1933). On the problem of the most efficient tests of statistical hypotheses. *Phil Trans R Soc A* 231:289–337.
+- Rigollet P. *Fundamentals of Statistics* (MITx 18.6501x), Unidade 4: "The evidence scale".
+- Rosenthal R (1991). *Meta-Analytic Procedures for Social Research*. Sage.
+- Silberzahn R et al. (2018). Many analysts, one data set: making transparent how variations in analytic choices affect results. *Adv Methods Pract Psychol Sci* 1(3):337–356. doi:10.1177/2515245917747646
+- Simmons JP, Nelson LD, Simonsohn U (2011). False-positive psychology. *Psychol Sci* 22(11):1359–1366. doi:10.1177/0956797611417632
+- Wasserstein RL, Lazar NA (2016). The ASA statement on p-values: context, process, and purpose. *Am Stat* 70(2):129–133. doi:10.1080/00031305.2016.1154108

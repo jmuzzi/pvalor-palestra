@@ -1,0 +1,42 @@
+# Palestra "O p-valor além do 0,05": dois processos R (réplicas) atrás do proxy Caddy em /srv/proxy.
+# Cada réplica atende até MAX_SESSOES pessoas ao mesmo tempo; o excedente espera numa fila com aviso.
+x-pvalor: &pvalor
+  build: .
+  image: quantum/pvalor:latest
+  restart: unless-stopped
+  mem_limit: 1536m
+  # app público: CPU limitada para uma sobrecarga da palestra não esgotar os 2 núcleos da VM
+  # (MIT006 e Ágora dividem a mesma máquina); demais travas no padrão dos outros apps
+  cpus: 0.75
+  pids_limit: 256
+  read_only: true
+  tmpfs:
+    - /tmp:size=256m,mode=1777
+  security_opt:
+    - no-new-privileges:true
+  cap_drop:
+    - ALL
+  logging:
+    driver: json-file
+    options:
+      max-size: "5m"
+      max-file: "3"
+  environment:
+    MAX_SESSOES: "15"
+    INATIVO_MIN: "10"
+  networks: [apps]
+
+services:
+  pvalor-1:
+    <<: *pvalor
+    container_name: pvalor-1
+    # acesso direto pelo túnel WireGuard (testes)
+    ports:
+      - "10.77.0.1:3838:3838"
+  pvalor-2:
+    <<: *pvalor
+    container_name: pvalor-2
+
+networks:
+  apps:
+    external: true

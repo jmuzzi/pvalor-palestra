@@ -1,0 +1,5 @@
+app/cache/
+app/Rplots.pdf
+Rplots.pdf
+*.Rproj.user
+.Rhistory
